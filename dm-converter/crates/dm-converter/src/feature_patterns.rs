@@ -49,6 +49,10 @@ pub fn layer_kinds(f: &Feature) -> Option<Vec<GeometryKind>> {
     if !selected(f) {
         return None;
     }
+    // Temporarily suppress 6101 hachures while retaining the shared slope generator.
+    if f.dmcode == 6101 {
+        return Some(vec![]);
+    }
     if f.attributes.dmfigtype == Some(99) {
         return Some(vec![]);
     }
@@ -67,8 +71,7 @@ pub fn layer_kinds(f: &Feature) -> Option<Vec<GeometryKind>> {
     }
     let kinds = match f.dmcode {
         6136 => vec![GeometryKind::Line, GeometryKind::Point],
-        4262 | 4265 | 5232 | 6122 => vec![GeometryKind::Point],
-        5226 => vec![GeometryKind::Point],
+        4262 | 4265 | 5226 | 5232 | 6122 => vec![GeometryKind::Point],
         6132 => match f.attributes.dmfigtype {
             Some(26) => vec![GeometryKind::Polygon],
             Some(27) => vec![GeometryKind::Point],
@@ -131,7 +134,6 @@ pub fn generate(
         return Some(vec![]);
     }
     let scale = f.map_level? as f64 / 1000.0;
-    let mm = |x: f64| x * scale;
     let mut out = Output {
         feature: f,
         key,
@@ -150,37 +152,9 @@ pub fn generate(
     match &f.geometry {
         Geometry::Polygon(ring) => polygon_pattern(&mut out, ring, scale),
         Geometry::LineString(points) => match f.dmcode {
-            4262 | 4265 => {
-                let pitch = if f.dmcode == 4262 {
-                    10.0
-                } else if native(f) {
-                    20.0
-                } else {
-                    10.0
-                };
-                for frame in geom::frames(points, mm(pitch), mm(0.5)) {
-                    if f.dmcode == 4262 {
-                        out.point("pipe_center_circle", frame.p);
-                    } else {
-                        // The original paired-circle icon places their centres 0.45 mm
-                        // either side of the conductor; the outer diameter is 0.3 mm.
-                        for side in [1.0, -1.0] {
-                            out.point("power_line_circle", frame.at(0.0, mm(side * 0.45)));
-                        }
-                    }
-                }
-            }
+            4262 | 4265 => utility_line_circles(&mut out, points, scale),
             6101 | 6102 => slope_pattern(&mut out, points, context, scale),
-            6131 => {
-                for frame in geom::frames(points, mm(10.0), mm(0.5)) {
-                    for side in [-1.0, 1.0] {
-                        out.line(
-                            "parallel_fence_tick",
-                            vec![frame.at(mm(-0.5), mm(side)), frame.at(mm(0.5), mm(side))],
-                        );
-                    }
-                }
-            }
+            6131 => parallel_fence_ticks(&mut out, points, scale),
             6132 => guard_pattern(&mut out, points, scale),
             5226 => waterfall_pattern(&mut out, points, context, scale),
             _ => coverage_pattern(&mut out, points, context, scale),
@@ -189,6 +163,39 @@ pub fn generate(
     }
     Some(out.rows)
 }
+fn utility_line_circles(out: &mut Output<'_>, points: &[Coordinate], scale: f64) {
+    let is_pipe = out.feature.dmcode == 4262;
+    let pitch_mm = if !is_pipe && native(out.feature) {
+        20.0
+    } else {
+        10.0
+    };
+    for frame in geom::frames(points, pitch_mm * scale, 0.5 * scale) {
+        if is_pipe {
+            out.point("pipe_center_circle", frame.p);
+        } else {
+            // The paired circles are centred 0.45 mm either side of the conductor.
+            for side in [1.0, -1.0] {
+                out.point("power_line_circle", frame.at(0.0, (side * 0.45) * scale));
+            }
+        }
+    }
+}
+
+fn parallel_fence_ticks(out: &mut Output<'_>, points: &[Coordinate], scale: f64) {
+    for frame in geom::frames(points, 10.0 * scale, 0.5 * scale) {
+        for side in [-1.0, 1.0] {
+            out.line(
+                "parallel_fence_tick",
+                vec![
+                    frame.at(-0.5 * scale, side * scale),
+                    frame.at(0.5 * scale, side * scale),
+                ],
+            );
+        }
+    }
+}
+
 fn slope_pattern(
     out: &mut Output<'_>,
     points: &[Coordinate],
@@ -520,8 +527,8 @@ mod tests {
     fn all_native_patterns_emit_only_declared_kinds_and_keep_source_identity() {
         for level in [250, 500, 1000] {
             for code in [
-                4262, 4265, 5202, 5211, 5212, 5226, 5231, 5232, 6101, 6102, 6110, 6111, 6112, 6113,
-                6121, 6122, 6123, 6131, 6132,
+                4262, 4265, 5202, 5211, 5212, 5226, 5231, 5232, 6102, 6110, 6111, 6112, 6113, 6121,
+                6122, 6123, 6131, 6132,
             ] {
                 let fig = if code == 4262 {
                     47
@@ -581,6 +588,11 @@ mod tests {
                 let u = level as f64 / 1000.0;
                 assert!(rows(&f, &PatternContext::default()).is_empty());
                 let r = rows(&f, &paired(&f, 6.0));
+                if code == 6101 {
+                    assert!(r.is_empty());
+                    assert_eq!(layer_kinds(&f), Some(vec![]));
+                    continue;
+                }
                 assert_eq!(r.len(), 14);
                 for (i, row) in r.iter().enumerate() {
                     let Geometry::LineString(p) = &row.geometry else {
@@ -784,7 +796,7 @@ mod tests {
     #[test]
     fn band_fill_and_hachures_do_not_cross_the_closed_lower_edge() {
         use geo::{Contains, Distance, Euclidean, Point};
-        for code in [6101, 6110, 6111, 6112, 6113] {
+        for code in [6102, 6110, 6111, 6112, 6113] {
             let f = feature(code, 1000, 11, false);
             let mut lower = f.clone();
             lower.attributes.dmfigtype = Some(12);

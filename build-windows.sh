@@ -82,7 +82,7 @@ require_command() {
 }
 
 require_prerequisites() {
-  require_command cargo "Install Rust 1.88 or later: https://rustup.rs/"
+  require_command cargo "Install Rust 1.90 or later: https://rustup.rs/"
   require_command rustup "Install Rustup: https://rustup.rs/"
   require_command x86_64-w64-mingw32-gcc "Install MinGW-w64: sudo apt install gcc-mingw-w64-x86-64"
   require_command x86_64-w64-mingw32-ar "Install MinGW-w64: sudo apt install gcc-mingw-w64-x86-64"

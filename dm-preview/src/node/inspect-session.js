@@ -106,11 +106,7 @@ class InspectSession {
   };
 
   #convert = async (id, levels) => {
-    if (this.#config.descriptor.catalog) {
-      const catalog = await writeInspectCatalog(this.#config.descriptor.input, levels);
-      this.#state.catalogCodes = catalog.codes;
-      this.#state.log = `全${catalog.codes.length}コード・${catalog.cases}ケースの確認用DMを生成しました。\n`;
-    }
+    if (this.#config.descriptor.catalog) await this.#prepareCatalog(levels);
     const succeeded = await convertInspectInput({root: this.root, descriptor: {...this.#config.descriptor, levels}, id}, {
       isCancelled: () => this.#stopping || this.#state.status === "cancelling",
       onProcess: (job) => { this.#job = job; },
@@ -119,12 +115,26 @@ class InspectSession {
       execute: this.#dependencies.runConverter,
     });
     if (!succeeded) { this.#state.status = "cancelled"; return; }
-    if (this.#config.descriptor.catalog) await writeInspectGpkgMetadata(path.join(this.root, "runs", id), await readInspectCatalogCases(), this.#dependencies);
-    else await readManifest(path.join(this.root, "runs", id));
+    await this.#validateRun(id);
     await saveSession(this.root, {...this.#config.descriptor, lastRun: id});
     await this.#activate(id);
     this.#state.lastRun = id;
     this.#state.status = "succeeded";
+  };
+
+  #prepareCatalog = async (levels) => {
+    const catalog = await writeInspectCatalog(this.#config.descriptor.input, levels);
+    this.#state.catalogCodes = catalog.codes;
+    this.#state.log = `全${catalog.codes.length}コード・${catalog.cases}ケースの確認用DMを生成しました。\n`;
+  };
+
+  #validateRun = async (id) => {
+    const run = path.join(this.root, "runs", id);
+    if (this.#config.descriptor.catalog) {
+      await writeInspectGpkgMetadata(run, await readInspectCatalogCases(), this.#dependencies);
+    } else {
+      await readManifest(run);
+    }
   };
 
   #activate = async (id) => {

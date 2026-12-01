@@ -77,7 +77,7 @@ impl PatternContext {
             [frame.p.x.max(end.x) + 1e-8, frame.p.y.max(end.y) + 1e-8],
         );
         let tree = self.lower.get(&Self::key(feature))?;
-        tree.locate_in_envelope_intersecting(&env)
+        tree.locate_in_envelope_intersecting(env)
             .filter_map(|line| {
                 let v = [line.to[0] - line.from[0], line.to[1] - line.from[1]];
                 let delta = [line.from[0] - frame.p.x, line.from[1] - frame.p.y];

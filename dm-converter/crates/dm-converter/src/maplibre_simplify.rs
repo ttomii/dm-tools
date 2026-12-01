@@ -42,7 +42,7 @@ impl PolygonIndex {
         };
         // Count the feature itself. Keeping every potentially shared boundary unchanged
         // also covers different vertex spacing, source layers, and partial updates.
-        tree.locate_in_envelope_intersecting(&envelope)
+        tree.locate_in_envelope_intersecting(envelope)
             .take(2)
             .count()
             == 1

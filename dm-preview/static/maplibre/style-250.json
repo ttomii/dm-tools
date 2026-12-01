@@ -1830,7 +1830,9 @@
                 7307,
                 7309,
                 7312,
-                8199
+                8199,
+                3401,
+                2235
               ]
             ]
           ]
@@ -12730,11 +12732,11 @@
         "dm:icon-base": "dm-6331",
         "dm:icon-pen": 2,
         "dm:icon-native-size": {
-          "width": 1.5,
+          "width": 2.0892857142857144,
           "height": 1.5,
           "page": 112
         },
-        "dm:icon-canvas-mm": 2.5,
+        "dm:icon-canvas-mm": 3.0892857142857144,
         "dm:icon-legacy-layout": {
           "size": [
             "interpolate",
@@ -12764,7 +12766,7 @@
       ],
       "type": "symbol",
       "layout": {
-        "icon-image": "dm-6331-pen-250-1280000",
+        "icon-image": "dm-6331-pen-250-1035838",
         "icon-rotate": [
           "coalesce",
           [
@@ -12784,12 +12786,12 @@
             "zoom"
           ],
           14,
-          0.005053467202722569,
+          0.006244641614792889,
           24,
-          5.17475041558791
+          6.394513013547918
         ],
         "icon-offset": [
-          2.707692307692308,
+          3.052023121387283,
           0
         ]
       }
@@ -28761,6 +28763,91 @@
           0
         ],
         "icon-allow-overlap": true
+      }
+    },
+    {
+      "id": "dm-3401-point-250-symbol",
+      "source": "dm",
+      "metadata": {
+        "dm:style-origin": "individual",
+        "dm:size-reference-latitude": 36,
+        "dm:icon-base": "dm-3401",
+        "dm:icon-pen": 3
+      },
+      "source-layer": "dm_3401_point",
+      "filter": [
+        "==",
+        [
+          "get",
+          "LEVEL"
+        ],
+        250
+      ],
+      "type": "symbol",
+      "layout": {
+        "icon-image": "dm-3401-pen-250-4800048",
+        "icon-rotate": [
+          "coalesce",
+          [
+            "get",
+            "ROTATION"
+          ],
+          0
+        ],
+        "icon-allow-overlap": true,
+        "icon-size": [
+          "interpolate",
+          [
+            "exponential",
+            2
+          ],
+          [
+            "zoom"
+          ],
+          15,
+          0.0040427333334375,
+          24,
+          2.06987946672
+        ]
+      }
+    },
+    {
+      "id": "dm-2235-point-250-symbol",
+      "source": "dm",
+      "metadata": {
+        "dm:style-origin": "individual",
+        "dm:size-reference-latitude": 36,
+        "dm:icon-base": "dm-3401",
+        "dm:icon-pen": 3
+      },
+      "source-layer": "dm_2235_point",
+      "filter": [
+        "==",
+        [
+          "get",
+          "LEVEL"
+        ],
+        250
+      ],
+      "type": "symbol",
+      "layout": {
+        "icon-image": "dm-3401-pen-250-4800048",
+        "icon-rotate": 0,
+        "icon-allow-overlap": true,
+        "icon-size": [
+          "interpolate",
+          [
+            "exponential",
+            2
+          ],
+          [
+            "zoom"
+          ],
+          15,
+          0.0040427333334375,
+          24,
+          2.06987946672
+        ]
       }
     }
   ]

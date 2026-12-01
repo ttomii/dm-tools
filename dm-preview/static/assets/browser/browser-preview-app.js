@@ -1,5 +1,5 @@
+import {getDmCode} from "../core/dm-source-layers.js";
 import {diagnosticStyle, applyInspectMode} from "../core/inspect-style.js";
-import {createInventoryView} from "./style-inventory.js";
 import {loadDmiInfo} from "./dmi-info.js";
 import {
   editableColorProperties,
@@ -50,7 +50,6 @@ export const createBrowserPreviewApp = ({elements, location, history, maplibregl
     selectedFeature: undefined,
     currentFeaturePage: 1,
     currentBaseStyle: undefined,
-    inventoryView: undefined,
     styleEditorState: {writable: false, editableLayers: []},
     spriteState: undefined,
     spriteRevision: 0,
@@ -99,8 +98,9 @@ export const createBrowserPreviewApp = ({elements, location, history, maplibregl
   };
 
   const renderStyleEditor = () => {
-    state.inventoryView?.setStyle(state.currentBaseStyle);
-    const layers = state.styleEditorState.editableLayers ?? [];
+    const layers = [...(state.styleEditorState.editableLayers ?? [])];
+    const sortCode = (layer) => getDmCode(layer.sourceLayer) ?? Number.MAX_SAFE_INTEGER;
+    layers.sort((a, b) => sortCode(a) - sortCode(b));
     elements.styleLayerSelect.replaceChildren(...layers.map((layer) => {
       const option = document.createElement("option");
       option.value = layer.id;
@@ -121,7 +121,6 @@ export const createBrowserPreviewApp = ({elements, location, history, maplibregl
   };
 
   const markStyleDirty = () => {
-    state.inventoryView?.setStyle(state.currentBaseStyle);
     state.styleDirty = true;
     elements.styleSave.disabled = !canSaveStyle(state.styleEditorState, state.styleDirty);
     elements.styleEditorStatus.textContent = "未保存の変更があります";
@@ -271,34 +270,7 @@ export const createBrowserPreviewApp = ({elements, location, history, maplibregl
     }
   };
 
-  const loadStyle = async (manifest, {standard = false, preserveStyle = false} = {}) => {
-    const revision = ++styleRevision;
-    featureRevision++;
-    const camera = state.map
-      ? {center: state.map.getCenter().toArray(), zoom: state.map.getZoom()}
-      : getInitialCamera(new URL(location.href), manifest.center);
-    if (!preserveStyle) state.currentBaseStyle = elements.select.value === "diagnostic"
-      ? diagnosticStyle(manifest)
-      : elements.select.value === "automatic"
-      ? createLevelStyle(Object.fromEntries(await Promise.all(
-        [...new Set(manifest.levels.map(presentationLevel))].map(async (level) => [
-          level, await api.style(api.resourceUrl(`maplibre/style-${level}.json`)),
-        ]),
-      )), manifest, {automatic: !manifest.geojson && !state.inspection?.formalOnly})
-      : await api.style(elements.select.value);
-    if (!preserveStyle && !standard && elements.select.value !== "diagnostic") await loadStyleEditorState(manifest).catch((error) => {
-      elements.styleEditorStatus.textContent = String(error);
-      elements.styleSave.disabled = true;
-      state.currentBaseStyle = usesCommonAnnotationSourceLayer(manifest)
-        ? splitAnnotationStyleLayers(state.currentBaseStyle)
-        : state.currentBaseStyle;
-    });
-    if (standard || elements.select.value === "diagnostic") {
-      state.styleEditorState = {...state.styleEditorState, writable: true,
-        editableKinds: editableKinds(state.currentBaseStyle), editableLayers: editableLayers(state.currentBaseStyle)};
-      renderStyleEditor();
-    }
-    state.inventoryView?.setStyle(state.currentBaseStyle);
+  const makeRuntimeStyle = (manifest) => {
     const displayStyle = state.inspection?.mode === "original" || state.inspection?.mode === "generated"
       ? diagnosticStyle(manifest) : state.currentBaseStyle;
     const runtimeStyle = createRuntimeStyle(applyInspectMode(displayStyle, state.inspection), manifest, {
@@ -315,6 +287,70 @@ export const createBrowserPreviewApp = ({elements, location, history, maplibregl
     }
     background.paint = {...background.paint, ...backgroundPaint()};
     if (state.inspection || state.spriteRevision) runtimeStyle.sprite += `?v=${state.spriteRevision || Date.now()}`;
+    return runtimeStyle;
+  };
+
+  const bindMapEvents = (map, revision) => {
+    map.on("load", () => {
+      if (revision !== styleRevision) return;
+      addHighlightLayers(map);
+      if (state.selectedFeature) setSelectedFeature(map, elements.properties, toGeoJsonFeature(state.selectedFeature));
+    });
+    updateStatus(elements.status, map);
+    map.on("move", () => updateStatus(elements.status, map));
+    map.on("moveend", () => updateMapParameters(location, history, map));
+    map.on("click", (event) => {
+      const features = getClickedDmFeatures(map, event.point);
+      setDetailTab("feature-details");
+      renderHitFeatures({
+        features,
+        list: elements.hitList,
+        status: elements.hitListStatus,
+        onSelect: (feature) => {
+          setDetailTab("feature-details");
+          rememberSelection(feature);
+          selectHitFeature(map, elements.properties, feature);
+        },
+      });
+      rememberSelection(features[0]);
+      setSelectedFeature(map, elements.properties, features[0] ? toGeoJsonFeature(features[0]) : undefined);
+    });
+  };
+
+  const readAutomaticStyle = async (manifest) => {
+    const levels = [...new Set(manifest.levels.map(presentationLevel))];
+    const styles = await Promise.all(levels.map(async (level) => [
+      level, await api.style(api.resourceUrl(`maplibre/style-${level}.json`)),
+    ]));
+    return createLevelStyle(Object.fromEntries(styles), manifest, {
+      automatic: !manifest.geojson && !state.inspection?.formalOnly,
+    });
+  };
+
+  const loadStyle = async (manifest, {standard = false, preserveStyle = false} = {}) => {
+    const revision = ++styleRevision;
+    featureRevision++;
+    const camera = state.map
+      ? {center: state.map.getCenter().toArray(), zoom: state.map.getZoom()}
+      : getInitialCamera(new URL(location.href), manifest.center);
+    if (!preserveStyle) state.currentBaseStyle = elements.select.value === "diagnostic"
+      ? diagnosticStyle(manifest)
+      : elements.select.value === "automatic"
+      ? await readAutomaticStyle(manifest)
+      : await api.style(elements.select.value);
+    if (!preserveStyle && !standard && elements.select.value !== "diagnostic") await loadStyleEditorState(manifest).catch((error) => {
+      elements.styleEditorStatus.textContent = String(error);
+      elements.styleSave.disabled = true;
+      state.currentBaseStyle = usesCommonAnnotationSourceLayer(manifest)
+        ? splitAnnotationStyleLayers(state.currentBaseStyle)
+        : state.currentBaseStyle;
+    });
+    if (standard || elements.select.value === "diagnostic") {
+      state.styleEditorState = {...state.styleEditorState, writable: true,
+        editableKinds: editableKinds(state.currentBaseStyle), editableLayers: editableLayers(state.currentBaseStyle)};
+      renderStyleEditor();
+    }
+    const runtimeStyle = makeRuntimeStyle(manifest);
     if (revision !== styleRevision) return;
     if (state.map) state.map.remove();
     state.map = new maplibregl.Map({
@@ -332,30 +368,7 @@ export const createBrowserPreviewApp = ({elements, location, history, maplibregl
     });
     updateFeatureLayerParameter(location, history, elements.featureLayerSelect.value);
     state.map.addControl(new maplibregl.NavigationControl());
-    state.map.on("load", () => {
-      if (revision !== styleRevision) return;
-      addHighlightLayers(state.map);
-      if (state.selectedFeature) setSelectedFeature(state.map, elements.properties, toGeoJsonFeature(state.selectedFeature));
-    });
-    updateStatus(elements.status, state.map);
-    state.map.on("move", () => updateStatus(elements.status, state.map));
-    state.map.on("moveend", () => updateMapParameters(location, history, state.map));
-    state.map.on("click", (event) => {
-      const features = getClickedDmFeatures(state.map, event.point);
-      setDetailTab("feature-details");
-      renderHitFeatures({
-        features,
-        list: elements.hitList,
-        status: elements.hitListStatus,
-        onSelect: (feature) => {
-          setDetailTab("feature-details");
-          rememberSelection(feature);
-          selectHitFeature(state.map, elements.properties, feature);
-        },
-      });
-      rememberSelection(features[0]);
-      setSelectedFeature(state.map, elements.properties, features[0] ? toGeoJsonFeature(features[0]) : undefined);
-    });
+    bindMapEvents(state.map, revision);
     await loadFeaturePage(1).catch((error) => {
       elements.featureListStatus.textContent = String(error);
       elements.featureList.replaceChildren();
@@ -452,8 +465,7 @@ export const createBrowserPreviewApp = ({elements, location, history, maplibregl
     }
     const manifest = await api.manifest();
     state.manifest = manifest;
-    state.inventoryView = createInventoryView(elements.styleInventory, manifest);
-    await Promise.all([loadDmiInfo(elements.dmiContent, manifest, api), state.inventoryView.load(api)]);
+    await loadDmiInfo(elements.dmiContent, manifest, api);
     const previousStyle = elements.select.value;
     elements.select.replaceChildren();
     const styles = (manifest.styles ?? ["automatic"]).filter((style) => !state.inspection?.formalOnly || style !== "diagnostic");
@@ -466,6 +478,7 @@ export const createBrowserPreviewApp = ({elements, location, history, maplibregl
     }
     if (elements.select.options && [...elements.select.options].some((option) => option.value === previousStyle)) elements.select.value = previousStyle;
     elements.select.disabled = styles.length === 1;
+    elements.select.hidden = styles.length === 1 && (manifest.geojson || state.inspection?.formalOnly) && styles[0] === "automatic";
     await loadStyle(manifest, {standard});
   };
 
