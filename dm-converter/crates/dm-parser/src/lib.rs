@@ -561,7 +561,8 @@ fn decode_jis_x0208_gl_annotation(bytes: &[u8]) -> Option<std::borrow::Cow<'stat
 
     let euc_jp_bytes = bytes.iter().map(|byte| byte | 0x80).collect::<Vec<_>>();
     let (text, _, had_errors) = EUC_JP.decode(&euc_jp_bytes);
-    if had_errors || japanese_char_count(&text) == 0 {
+    let fullwidth_number = !text.is_empty() && text.chars().all(|c| matches!(c, '０'..='９'));
+    if had_errors || (japanese_char_count(&text) == 0 && !fullwidth_number) {
         return None;
     }
     Some(std::borrow::Cow::Owned(text.into_owned()))
@@ -1168,6 +1169,18 @@ mod tests {
             })
         );
         assert_eq!(feature.attributes.dmattrdata.as_deref(), Some("OWNER=ABC"));
+    }
+
+    #[test]
+    fn decodes_digit_only_jis_annotations_without_changing_single_byte_text() {
+        assert_eq!(
+            decode_annotation_text(encoding_rs::SHIFT_JIS, b"#2#6", 1),
+            "２６"
+        );
+        assert_eq!(
+            decode_annotation_text(encoding_rs::SHIFT_JIS, b"#2#6", 2),
+            "#2#6"
+        );
     }
 
     #[test]

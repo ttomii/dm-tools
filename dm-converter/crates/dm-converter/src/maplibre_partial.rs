@@ -1,6 +1,7 @@
 // Partial PMTiles updates keep projected features from only one input layer in memory.
 use super::*;
 use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
 use pmtiles::{Compression, Header, TileId};
 use std::io::{Read, Seek, SeekFrom, Write};
 
@@ -62,6 +63,7 @@ pub fn update_tiles(
     let output = tempfile::NamedTempFile::new_in(parent)?;
     let header = &existing.header;
     let mut writer = PmTilesWriter::new(TileType::Mvt)
+        .precompressed(Compression::Gzip)
         .min_zoom(header.min_zoom)
         .max_zoom(header.max_zoom)
         .bounds(
@@ -85,33 +87,14 @@ pub fn update_tiles(
         let coord: TileCoord = TileId::new(id)?.into();
         let raw = existing.raw_tile(id)?;
         if !(min_zoom..=max_zoom).contains(&coord.z()) {
-            writer.add_raw_tile(coord, &raw)?;
+            writer.add_tile(coord, &raw)?;
             continue;
         }
-        let mut tile = if raw.is_empty() {
-            vector_tile::Tile { layers: Vec::new() }
-        } else {
-            decode_tile(&raw)?
-        };
-        for layer in &mut tile.layers {
-            let keys = &layer.keys;
-            let values = &layer.values;
-            layer
-                .features
-                .retain(|feature| !is_level(feature, keys, values, level));
-        }
-        for layer in &mut tile.layers {
-            compact_layer(layer)?;
-        }
-        if generated.contains(&id) {
-            let fragment = fs::read(staging.path().join(id.to_string()))?;
-            let replacement = vector_tile::Tile::decode(fragment.as_slice())
-                .map_err(|e| invalid(e.to_string()))?;
-            merge_layers(&mut tile, replacement)?;
-        }
-        tile.layers.retain(|layer| !layer.features.is_empty());
-        if !tile.layers.is_empty() {
-            writer.add_tile(coord, &tile.encode_to_vec())?;
+        let replacement_path = generated
+            .contains(&id)
+            .then(|| staging.path().join(id.to_string()));
+        if let Some(tile) = replace_tile_level(&raw, level, replacement_path.as_deref())? {
+            writer.add_tile(coord, &tile)?;
         }
         changed += 1;
         if position % 256 == 0 {
@@ -125,6 +108,41 @@ pub fn update_tiles(
         .persist(archive)
         .map_err(|error| MapLibreError::Io(error.error))?;
     Ok(changed)
+}
+
+fn replace_tile_level(
+    raw: &[u8],
+    level: i64,
+    replacement_path: Option<&Path>,
+) -> Result<Option<Vec<u8>>, MapLibreError> {
+    let mut tile = if raw.is_empty() {
+        vector_tile::Tile { layers: Vec::new() }
+    } else {
+        decode_tile(raw)?
+    };
+    for layer in &mut tile.layers {
+        let keys = &layer.keys;
+        let values = &layer.values;
+        layer
+            .features
+            .retain(|feature| !is_level(feature, keys, values, level));
+    }
+    for layer in &mut tile.layers {
+        compact_layer(layer)?;
+    }
+    if let Some(path) = replacement_path {
+        let fragment = fs::read(path)?;
+        let replacement =
+            vector_tile::Tile::decode(fragment.as_slice()).map_err(|e| invalid(e.to_string()))?;
+        merge_layers(&mut tile, replacement)?;
+    }
+    tile.layers.retain(|layer| !layer.features.is_empty());
+    if tile.layers.is_empty() {
+        return Ok(None);
+    }
+    let mut encoder = GzEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(&tile.encode_to_vec())?;
+    Ok(Some(encoder.finish()?))
 }
 
 fn spool_layers(

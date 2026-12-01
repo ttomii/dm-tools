@@ -509,7 +509,7 @@ test.describe('water terrain patterns',()=>{
   const codes=[4262,4265,5105,5106,5202,5204,5211,5212,5213,5214,5219,5226,5227,5231,5232,5235,5237,6101,6102,6110,6111,6112,6113,6121,6122,6123,6130,6131,6132];
   const allLevels=new Set([4262,4265,5105,5202,5211]);
   const icons=new Set([5105,5106,5204,5219]);
-  const dashed=new Set([5213,5214,5227,5235,5237]);
+  const dashed=new Set([5213,5214,5227,5235,5237,6101]);
   const dashedOutlines=new Set([5235,5237]);
   for(const code of codes)test(`code ${code} displays the specified geometry and figure classes`,async({page},testInfo)=>{
     test.setTimeout(240000);
@@ -652,6 +652,7 @@ test.describe('corrected water and slope symbols',()=>{
         expect(await page.evaluate(()=>window.correctionMap.getStyle().layers.filter(l=>l['source-layer']==='dm_5232_polygon'||l.metadata?.['dm:source-layer']==='dm_5232_polygon').filter(l=>l.type==='line').every(l=>l.paint['line-opacity']===0))).toBe(true);
       }
       if(code===6101){
+        expect(aux).toHaveLength(0);
         const lower=selected.filter(f=>f.properties.DM_SOURCE_LAYER==='dm_6101_line'&&f.properties.DMFIGTYPE===12);
         expect(lower.length).toBe(2);expect(lower.some(f=>f.geometry.coordinates.length===4)).toBe(true);
         await expect.poll(()=>page.evaluate(level=>new Set(window.correctionMap.queryRenderedFeatures().filter(f=>f.source==='dm'&&f.properties.LEVEL===level&&f.properties.DM_SOURCE_LAYER==='dm_6101_line'&&f.properties.DMFIGTYPE===12).map(f=>`${f.properties.DM_TABLE}:${f.properties.fid}`)).size,level)).toBe(2);

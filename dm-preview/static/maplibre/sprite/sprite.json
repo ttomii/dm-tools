@@ -1784,13 +1784,6 @@
     "y": 800,
     "pixelRatio": 1
   },
-  "dm-6331-pen-250-1280000": {
-    "width": 32,
-    "height": 32,
-    "x": 288,
-    "y": 800,
-    "pixelRatio": 1
-  },
   "dm-6332-pen-250-1066667": {
     "width": 32,
     "height": 32,
@@ -2869,13 +2862,6 @@
     "y": 1312,
     "pixelRatio": 1
   },
-  "dm-6331-pen-500-1280000": {
-    "width": 32,
-    "height": 32,
-    "x": 192,
-    "y": 1312,
-    "pixelRatio": 1
-  },
   "dm-6332-pen-500-1066667": {
     "width": 32,
     "height": 32,
@@ -3951,13 +3937,6 @@
     "width": 32,
     "height": 32,
     "x": 64,
-    "y": 1824,
-    "pixelRatio": 1
-  },
-  "dm-6331-pen-1000-1280000": {
-    "width": 32,
-    "height": 32,
-    "x": 96,
     "y": 1824,
     "pixelRatio": 1
   },
@@ -5562,6 +5541,48 @@
     "height": 32,
     "x": 32,
     "y": 2592,
+    "pixelRatio": 1
+  },
+  "dm-6331-pen-250-1035838": {
+    "width": 32,
+    "height": 32,
+    "x": 288,
+    "y": 800,
+    "pixelRatio": 1
+  },
+  "dm-6331-pen-500-1035838": {
+    "width": 32,
+    "height": 32,
+    "x": 192,
+    "y": 1312,
+    "pixelRatio": 1
+  },
+  "dm-6331-pen-1000-1035838": {
+    "width": 32,
+    "height": 32,
+    "x": 96,
+    "y": 1824,
+    "pixelRatio": 1
+  },
+  "dm-3401-pen-250-4800048": {
+    "width": 32,
+    "height": 32,
+    "x": 0,
+    "y": 2624,
+    "pixelRatio": 1
+  },
+  "dm-3401-pen-500-4800048": {
+    "width": 32,
+    "height": 32,
+    "x": 32,
+    "y": 2624,
+    "pixelRatio": 1
+  },
+  "dm-3401-pen-1000-4800048": {
+    "width": 32,
+    "height": 32,
+    "x": 64,
+    "y": 2624,
     "pixelRatio": 1
   }
 }

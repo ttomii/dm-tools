@@ -925,15 +925,14 @@
       "nativeSource": "6323-native.svg"
     },
     {
-      "id": "dm-6331-pen-250-1280000",
+      "id": "dm-6331-pen-250-1035838",
       "baseId": "dm-6331",
       "level": 250,
       "pen": 2,
-      "pixelStroke": 1.28,
+      "pixelStroke": 1.0358381502890175,
       "width": 32,
       "height": 32,
       "nativeSize": {
-        "width": 1.5,
         "height": 1.5
       }
     },
@@ -1767,6 +1766,15 @@
       "level": 250,
       "pen": 4,
       "pixelStroke": 1.0666666666666667,
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "dm-3401-pen-250-4800048",
+      "baseId": "dm-3401",
+      "level": 250,
+      "pen": 3,
+      "pixelStroke": 4.800048001670816,
       "width": 32,
       "height": 32
     },
@@ -2695,15 +2703,14 @@
       "nativeSource": "6323-native.svg"
     },
     {
-      "id": "dm-6331-pen-500-1280000",
+      "id": "dm-6331-pen-500-1035838",
       "baseId": "dm-6331",
       "level": 500,
       "pen": 2,
-      "pixelStroke": 1.28,
+      "pixelStroke": 1.0358381502890175,
       "width": 32,
       "height": 32,
       "nativeSize": {
-        "width": 1.5,
         "height": 1.5
       }
     },
@@ -3537,6 +3544,15 @@
       "level": 500,
       "pen": 4,
       "pixelStroke": 1.0666666666666667,
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "dm-3401-pen-500-4800048",
+      "baseId": "dm-3401",
+      "level": 500,
+      "pen": 3,
+      "pixelStroke": 4.800048001670816,
       "width": 32,
       "height": 32
     },
@@ -4465,15 +4481,14 @@
       "nativeSource": "6323-native.svg"
     },
     {
-      "id": "dm-6331-pen-1000-1280000",
+      "id": "dm-6331-pen-1000-1035838",
       "baseId": "dm-6331",
       "level": 1000,
       "pen": 2,
-      "pixelStroke": 1.28,
+      "pixelStroke": 1.0358381502890175,
       "width": 32,
       "height": 32,
       "nativeSize": {
-        "width": 1.5,
         "height": 1.5
       }
     },
@@ -5280,6 +5295,15 @@
       "level": 1000,
       "pen": 4,
       "pixelStroke": 1.0666666666666667,
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "dm-3401-pen-1000-4800048",
+      "baseId": "dm-3401",
+      "level": 1000,
+      "pen": 3,
+      "pixelStroke": 4.800048001670816,
       "width": 32,
       "height": 32
     },
@@ -7119,6 +7143,10 @@
       "representation": "stroke"
     },
     {
+      "id": "dm-3401",
+      "representation": "stroke"
+    },
+    {
       "id": "dm-3523-level-1000",
       "representation": "stroke"
     },
@@ -7172,10 +7200,6 @@
     },
     {
       "id": "dm-3559-level-1000",
-      "representation": "stroke"
-    },
-    {
-      "id": "dm-3401",
       "representation": "stroke"
     },
     {

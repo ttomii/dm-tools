@@ -47,7 +47,7 @@ node ./dm-preview/bin/dm-preview.js bundle ./maplibre/dm.pmtiles ./public
 
 ### 共通ビューア
 
-`preview`と`inspect`は同じ画面・操作を使用します。inspect専用の表示確認パネルはありません。
+`preview`と`inspect`は同じ画面・操作を使用します。inspectでは正式図式を適用します。カタログのヘッダには表示スタイルの選択欄を表示しません。
 
 - ヘッダの「基準縮尺」と「基準縮尺へ」で、地図中心を保って指定縮尺へズームします。
 - 地物一覧の「DMコード」で対象図形へ移動し、一覧をコードで絞り込みます。地図上の他コードは表示を維持します。
