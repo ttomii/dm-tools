@@ -68,7 +68,7 @@ GeoPackageを含むMapLibre出力を指定した場合は、既定で`OUTPUT/pub
 `bundle`はPMTiles、`style.json`、sprite、glyphを配布用フォルダにまとめます。詳細は
 [dm-preview README](dm-preview/README.md)を参照してください。
 
-## ラスタ PMTiles の試作
+## ラスタ PMTiles の生成
 
 ラスタ出力のビルドには Rust 1.100 以降が必要です。
 
