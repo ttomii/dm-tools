@@ -13,12 +13,12 @@ publish = false
 
 [workspace.dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-clap = { version = "4.5", features = ["derive"] }
+clap = { version = "4.6", features = ["derive"] }
 encoding_rs = "0.8"
 rusqlite = { version = "0.43", features = ["bundled"] }
 thiserror = "2"
 flate2 = "1.1"
-geo = { version = "0.33", default-features = false }
+geo = { version = "0.34", default-features = false }
 pmtiles = { version = "0.28", default-features = false, features = ["write"] }
 proj4rs = "0.3"
 prost = "0.14"

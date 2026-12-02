@@ -28,6 +28,7 @@ GeoPackageを作る場合は`.gpkg`ファイルを、PMTilesを作る場合は
 出力ディレクトリを指定します。
 
 Windows向け配布物のビルドには、ラスタ生成CLIを含むため Rust 1.100 以降が必要です。
+2.3.0 の Windows 配布ビルドは Rust 1.100.1 と Bun 1.4.5 を使用します。
 Windows向けリリースビルドの手順は
 [dm-converter README](dm-converter/README.md)を参照してください。
 
