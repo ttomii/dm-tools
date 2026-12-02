@@ -21,7 +21,7 @@ finalized. Progress, timing, and errors are written to standard error.";
 
 const USAGE_NOTES: &str = "\
 Exit codes:
-  0  Success (also used for --help)
+  0  Success (also used for --help and --version)
   1  Input, rendering, or output error after argument parsing
   2  Invalid command-line arguments
 
@@ -32,6 +32,7 @@ Examples:
 #[derive(Parser)]
 #[command(
     about = "Convert DM vector PMTiles to transparent PNG tiles",
+    version,
     long_about = DETAILS,
     after_long_help = USAGE_NOTES
 )]

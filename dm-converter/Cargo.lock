@@ -271,7 +271,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "dm-converter"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "clap",
  "dm-parser",
@@ -293,7 +293,7 @@ dependencies = [
 
 [[package]]
 name = "dm-parser"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "encoding_rs",
  "thiserror",
@@ -301,14 +301,14 @@ dependencies = [
 
 [[package]]
 name = "dm-progress"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "chrono",
 ]
 
 [[package]]
 name = "dm-rasterize"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "clap",
  "dm-progress",
