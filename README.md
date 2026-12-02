@@ -27,6 +27,7 @@ target/release/dm-converter update-tiles ./pmtiles/dm.gpkg ./pmtiles/dm.pmtiles 
 GeoPackageを作る場合は`.gpkg`ファイルを、PMTilesを作る場合は
 出力ディレクトリを指定します。
 
+Windows向け配布物のビルドには、ラスタ生成CLIを含むため Rust 1.100 以降が必要です。
 Windows向けリリースビルドの手順は
 [dm-converter README](dm-converter/README.md)を参照してください。
 
@@ -66,9 +67,59 @@ GeoPackageを含むMapLibre出力を指定した場合は、既定で`OUTPUT/pub
 `bundle`はPMTiles、`style.json`、sprite、glyphを配布用フォルダにまとめます。詳細は
 [dm-preview README](dm-preview/README.md)を参照してください。
 
+## ラスタ PMTiles の試作
+
+ラスタ出力のビルドには Rust 1.100 以降が必要です。
+
+```bash
+cd dm-converter
+cargo build --release -p dm-rasterize
+./target/release/dm-rasterize /path/to/dm.pmtiles /path/to/public/style.json /path/to/raster.pmtiles
+
+dm-preview compare /path/to/vector-output /path/to/raster.pmtiles
+```
+
+Style の sprite・glyph への相対パスは Style ファイルの場所を基準に解決します。
+比較画面は左右とも読み取り専用です。
+描画は既定で最大4ワーカーを使います。メモリ使用量を抑える場合は `--workers 2` のように指定できます。
+
+静岡市のような実データで描画性能を比較する場合は、変更前後の release バイナリを
+用意し、同じズーム・座標で次のコマンドを実行します。Linux または WSL の
+GNU time と、`dm-preview` の Node.js 依存が必要です。
+
+```bash
+node dm-preview/scripts/benchmark-rasterize.mjs input.pmtiles public/style.json 17 115921 51927 ./before ./after
+```
+
+指定座標を中心に最大9枚の MVT タイルを抽出し、各バイナリを交互に3回実行します。
+座標の後に `--radius 2` を指定すると最大25枚、`--radius 0` では中心の1枚で比較できます。
+実行時間、最大 RSS、描画器の初期化・資材処理・描画などの内訳を記録し、PMTiles の
+SHA-256 が一致することを確認します。出力は一時ディレクトリに作成します。
+
+Linux または WSL で呼び出しスタックを調べる場合は、デバッグ情報付きの release
+バイナリと `perf` を使います。この実行時間は速度比較に含めません。
+
+```bash
+cargo build --manifest-path dm-converter/Cargo.toml --locked --release -p dm-rasterize --config 'profile.release.debug=1'
+node dm-preview/scripts/benchmark-rasterize.mjs input.pmtiles public/style.json 17 115921 51927 \
+  --radius 2 --profile rasterize.perf.data dm-converter/target/release/dm-rasterize
+perf report --stdio -i rasterize.perf.data
+```
+
+`perf` の実行ファイルが PATH 上にない場合は `PERF` にパスを指定できます。
+WSL で `perf record` を使えない場合は、同じ入力で `--callgrind` を指定できます。
+Callgrind の命令数は、通常実行の経過時間と分けて扱います。
+
+```bash
+node dm-preview/scripts/benchmark-rasterize.mjs input.pmtiles public/style.json 17 115921 51927 \
+  --callgrind rasterize.callgrind dm-converter/target/release/dm-rasterize
+callgrind_annotate rasterize.callgrind
+```
+
 ## テストとカバレッジ
 
 各アプリのテストとカバレッジは、アプリのディレクトリから実行します。
+ラスタ出力を含む Rust ワークスペース全体のテストには Rust 1.100 以降が必要です。
 
 ```bash
 cd dm-converter

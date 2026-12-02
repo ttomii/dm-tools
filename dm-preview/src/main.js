@@ -1,4 +1,5 @@
 import {startInspect} from "./node/inspect.js";
+import {startCompare} from "./node/compare.js";
 import {parseInspectArguments} from "./node/inspect-arguments.js";
 import {createBundle} from "./node/bundle.js";
 import {defaultDistributionPath, prepareDistribution} from "./node/distribution.js";
@@ -23,13 +24,17 @@ export const main = async (args) => {
     console.log(output);
     return;
   }
+  if (options.command === "compare") {
+    await serve(await startCompare(options), options.noOpen);
+    return;
+  }
   const preview = await readManifest(options.output);
   const distributionPath = options.distribution ?? await defaultDistributionPath(preview.root, preview.manifest);
   const distribution = distributionPath === preview.root
     ? preview
     : await prepareDistribution(preview.root, preview.manifest, distributionPath);
   const diagnosticLog = options.verbose ? (event) => console.error(`preview debug: ${JSON.stringify(event)}`) : undefined;
-  const {server, url} = await startServer(distribution.root, {
+  await serve(await startServer(distribution.root, {
     databaseAdapter,
     diagnosticLog,
     featureManifest: preview.manifest,
@@ -38,9 +43,12 @@ export const main = async (args) => {
     port: options.port,
     projectGeometry,
     verbose: options.verbose,
-  });
+  }), options.noOpen);
+};
+
+const serve = async ({server, url}, noOpen) => {
   console.log(url);
-  if (!options.noOpen) {
+  if (!noOpen) {
     await openBrowser(url).catch((error) => {
       console.error(`warning: browser launch failed: ${error.message}`);
     });
@@ -54,6 +62,7 @@ export const parseArguments = (args) => {
   if (args[0] === "preview") return parsePreviewArguments(args.slice(1));
   if (args[0] === "bundle") return parseBundleArguments(args.slice(1));
   if (args[0] === "inspect") return parseInspectArguments(args.slice(1));
+  if (args[0] === "compare") return parseCompareArguments(args.slice(1));
   return parsePreviewArguments(args);
 };
 
@@ -63,6 +72,7 @@ export const createHelpText = () => [
   "Usage:",
   "  dm-preview preview OUTPUT [--distribution DIR] [--no-open] [--port PORT] [--verbose]",
   "  dm-preview bundle PMTILES OUTPUT",
+  "  dm-preview compare LEFT RIGHT [--no-open] [--port PORT]",
   "  dm-preview inspect [INPUT] --work-dir DIR [--converter PATH] [--input-datum DATUM] [--no-open] [--port PORT]",
   "  dm-preview OUTPUT [--distribution DIR] [--no-open] [--port PORT]",
   "  dm-preview --help",
@@ -71,6 +81,7 @@ export const createHelpText = () => [
   "  preview  Start a local preview server for a MapLibre output directory.",
   "           OUTPUT is resolved from the current working directory.",
   "           The legacy form without the preview command is also supported.",
+  "  compare  Compare two vector directories or raster PMTiles with synchronized maps.",
   "  inspect  Convert original DM and inspect results in the full preview application.",
   "  bundle   Copy PMTILES and required preview assets into OUTPUT for distribution.",
   "           OUTPUT must be empty or absent.",
@@ -115,6 +126,15 @@ const parsePreviewArguments = (args) => {
     ...(port ? {port} : {}),
     ...(verbose ? {verbose} : {}),
   };
+};
+
+const parseCompareArguments = (args) => {
+  const {port, rest} = parsePortOption(args);
+  const paths = rest.filter((value) => value !== "--no-open");
+  const unknown = paths.find((value) => value.startsWith("-"));
+  if (unknown) throw inputError(`unknown option: ${unknown}`);
+  if (paths.length !== 2) throw inputError("compare requires LEFT and RIGHT");
+  return {command: "compare", left: paths[0], right: paths[1], port, noOpen: rest.includes("--no-open")};
 };
 
 const parseBundleArguments = (args) => {

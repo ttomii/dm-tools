@@ -91,7 +91,7 @@ export const normalizePreviewPath = (pathname) => pathname.startsWith("/preview/
   ? pathname.slice("/preview".length)
   : pathname;
 
-const secureFile = async (root, pathname) => {
+export const secureFile = async (root, pathname) => {
   if (!pathname.startsWith("/") || pathname.includes("\\")) return undefined;
   const relative = pathname.slice(1);
   if (!relative || relative.split("/").some((part) => !part || part === "." || part === "..")) {

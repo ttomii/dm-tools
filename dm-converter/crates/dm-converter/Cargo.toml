@@ -8,8 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-chrono.workspace = true
 clap.workspace = true
+dm-progress = { path = "../dm-progress" }
 dm-parser = { path = "../dm-parser" }
 encoding_rs.workspace = true
 flate2.workspace = true

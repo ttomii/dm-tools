@@ -1,0 +1,9 @@
+{
+  "version": 8,
+  "sources": {"dm": {"type": "vector", "url": "pmtiles://./input.pmtiles"}},
+  "layers": [
+    {"id": "white", "type": "background", "paint": {"background-color": "#fff"}},
+    {"id": "point", "type": "circle", "source": "dm", "source-layer": "points",
+      "paint": {"circle-radius": 12, "circle-color": "#e02a43"}}
+  ]
+}

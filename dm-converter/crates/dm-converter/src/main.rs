@@ -10,13 +10,13 @@ mod maplibre;
 mod pattern_context;
 mod pattern_geometry;
 mod polygon_dots;
-mod timing;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use datum::InputDatum;
 use dm_parser::{
     DmParser, ParseEvent, ParserConfig, display_source, plane_rectangular_zone_from_record,
 };
+use dm_progress as timing;
 use encoding_rs::Encoding;
 use gpkg::{GeoPackageWriter, LayerKey};
 use std::collections::{BTreeMap, BTreeSet};

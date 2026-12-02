@@ -82,7 +82,7 @@ require_command() {
 }
 
 require_prerequisites() {
-  require_command cargo "Install Rust 1.90 or later: https://rustup.rs/"
+  require_command cargo "Install Rust 1.100 or later: https://rustup.rs/"
   require_command rustup "Install Rustup: https://rustup.rs/"
   require_command x86_64-w64-mingw32-gcc "Install MinGW-w64: sudo apt install gcc-mingw-w64-x86-64"
   require_command x86_64-w64-mingw32-ar "Install MinGW-w64: sudo apt install gcc-mingw-w64-x86-64"
@@ -103,11 +103,13 @@ clean_build_outputs() {
   rm -rf "${CONVERTER_DIR}/target" "${PREVIEW_DIR}/dist" "${DIST_DIR}"
 }
 
-build_converter() {
-  echo "Building dm-converter for Windows x64..."
+build_rust_tools() {
+  echo "Building dm-converter and dm-rasterize for Windows x64..."
   (
     cd "${CONVERTER_DIR}"
-    cargo build --target "${TARGET}" --release
+    # MinGW needs the Windows API level that declares GetTickCount64 for bundled SQLite.
+    LIBSQLITE3_FLAGS="-D_WIN32_WINNT=0x0600 ${LIBSQLITE3_FLAGS:-}" \
+      cargo build --locked --target "${TARGET}" --release -p dm-converter -p dm-rasterize
   )
 }
 
@@ -156,9 +158,10 @@ build_preview() {
 
 create_archive() {
   local converter_binary="${CONVERTER_DIR}/target/${TARGET}/release/dm-converter.exe"
+  local rasterizer_binary="${CONVERTER_DIR}/target/${TARGET}/release/dm-rasterize.exe"
   local preview_binary="${PREVIEW_DIR}/dist/dm-preview.exe"
 
-  if [[ ! -f "${converter_binary}" || ! -f "${preview_binary}" ]]; then
+  if [[ ! -f "${converter_binary}" || ! -f "${rasterizer_binary}" || ! -f "${preview_binary}" ]]; then
     echo "Expected Windows binaries were not created." >&2
     exit 1
   fi
@@ -166,13 +169,17 @@ create_archive() {
   echo "Packaging ${ARCHIVE_PATH}..."
   rm -rf "${PACKAGE_DIR}"
   rm -f "${ARCHIVE_PATH}" "${TEMP_ARCHIVE_PATH}"
-  mkdir -p "${PACKAGE_DIR}/dm-preview"
+  mkdir -p "${PACKAGE_DIR}/dm-preview" "${PACKAGE_DIR}/dm-converter/docs"
 
   cp "${converter_binary}" "${PACKAGE_DIR}/dm-converter.exe"
+  cp "${rasterizer_binary}" "${PACKAGE_DIR}/dm-rasterize.exe"
   cp -R "${PREVIEW_DIR}/dist/." "${PACKAGE_DIR}/dm-preview/"
   cp "${SCRIPT_DIR}/README-WINDOWS.md" "${PACKAGE_DIR}/README.md"
-  cp "${SCRIPT_DIR}/LICENSE" "${PACKAGE_DIR}/"
+  cp "${SCRIPT_DIR}/LICENSE" "${SCRIPT_DIR}/NOTICE" "${PACKAGE_DIR}/"
   cp "${PREVIEW_DIR}/THIRD_PARTY_LICENSES" "${PACKAGE_DIR}/THIRD_PARTY_LICENSES-dm-preview.txt"
+  cp "${PREVIEW_DIR}/THIRD_PARTY_LICENSES" "${PACKAGE_DIR}/dm-preview/"
+  cp "${CONVERTER_DIR}/docs/third-party-licenses.md" "${PACKAGE_DIR}/dm-converter/docs/"
+  node "${CONVERTER_DIR}/scripts/package-raster-licenses.mjs" "${TARGET}" "${PACKAGE_DIR}/THIRD_PARTY_LICENSES-dm-rasterize.txt"
 
   (
     cd "${DIST_DIR}"
@@ -186,7 +193,7 @@ main() {
   add_bun_to_path
   require_prerequisites
   clean_build_outputs
-  build_converter
+  build_rust_tools
   build_preview
   create_archive
   echo "Created ${ARCHIVE_PATH}"

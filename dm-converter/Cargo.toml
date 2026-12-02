@@ -1,5 +1,6 @@
 [workspace]
-members = ["crates/dm-parser", "crates/dm-converter"]
+members = ["crates/dm-parser", "crates/dm-converter", "crates/dm-rasterize", "crates/dm-progress"]
+default-members = ["crates/dm-parser", "crates/dm-converter", "crates/dm-progress"]
 resolver = "2"
 
 [workspace.package]

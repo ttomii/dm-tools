@@ -1,0 +1,16 @@
+[package]
+name = "dm-rasterize"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.100"
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap.workspace = true
+dm-progress = { path = "../dm-progress" }
+ml2drender = { git = "https://github.com/Kanahiro/ml2drender", rev = "f515ee19244d37f3f9d75d70829298f12dcc27e8" }
+pmtiles = { workspace = true, features = ["iter"] }
+png = "0.18"
+serde_json.workspace = true
+tempfile.workspace = true

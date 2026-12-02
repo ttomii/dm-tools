@@ -48,12 +48,15 @@ const createStyle = async (source, pmtilesName, options) => {
   const savedStyle = await readSavedStyle(source.root);
   if (savedStyle) return createBundledStyle(savedStyle, manifest, {pmtiles: pmtilesName});
   if (options.includeDefaultStyle === false) return undefined;
+  return createBundledStyle(await loadDefaultStyle(manifest), manifest, {pmtiles: pmtilesName});
+};
+
+export const loadDefaultStyle = async (manifest) => {
   const levels = [...new Set(manifest.levels.map(presentationLevel))];
   const templates = Object.fromEntries(await Promise.all(levels.map(async (level) => [
     level, await readJson(defaultMaplibrePath(`style-${level}.json`)),
   ])));
-  const style = createLevelStyle(templates, manifest);
-  return createBundledStyle(style, manifest, {pmtiles: pmtilesName});
+  return createLevelStyle(templates, manifest);
 };
 
 const copyStyleAssets = async (source, destination) => {

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DM 比較</title>
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="./assets/compare.css">
+</head>
+<body>
+  <p id="startup-error" role="alert" hidden></p>
+  <main aria-label="DM 地図の比較">
+    <section aria-labelledby="left-name">
+      <h1 id="left-name">左の地図</h1>
+      <div id="left-map" class="map"></div>
+      <p class="error" role="alert" hidden></p>
+    </section>
+    <section aria-labelledby="right-name">
+      <h1 id="right-name">右の地図</h1>
+      <div id="right-map" class="map"></div>
+      <p class="error" role="alert" hidden></p>
+    </section>
+  </main>
+  <script src="./vendor/pmtiles.js"></script>
+  <script type="module" src="./assets/browser/compare-app.js"></script>
+</body>
+</html>
